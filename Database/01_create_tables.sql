@@ -1,3 +1,9 @@
+-- ===========================================
+-- Ahera Fleet Solutions
+-- Database Schema
+-- Part 1
+-- ===========================================
+
 CREATE TABLE users (
 
     user_id SERIAL PRIMARY KEY,
@@ -11,18 +17,32 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL,
 
     role TEXT NOT NULL
-    CHECK (role IN (
-    'Super Admin',
-    'Fleet Owner',
-    'Driver',
-    'Customer'
-)),
+    CHECK (
+        role IN (
+            'Super Admin',
+            'Fleet Owner',
+            'Driver',
+            'Customer'
+        )
+    ),
 
-    status TEXT DEFAULT 'Active',
+    status TEXT DEFAULT 'Active'
+    CHECK (
+        status IN (
+            'Active',
+            'Inactive',
+            'Suspended',
+            'Pending Verification'
+        )
+    ),
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 
-	CREATE TABLE fleets (
+);
+
+--------------------------------------------------------
+
+CREATE TABLE fleets (
 
     fleet_id SERIAL PRIMARY KEY,
 
@@ -31,7 +51,12 @@ CREATE TABLE users (
     business_name TEXT NOT NULL,
 
     fleet_type TEXT NOT NULL
-    CHECK (fleet_type IN ('Company','Individual')),
+    CHECK (
+        fleet_type IN (
+            'Company',
+            'Individual'
+        )
+    ),
 
     business_registration_number TEXT,
 
@@ -52,10 +77,21 @@ CREATE TABLE users (
     verified BOOLEAN DEFAULT FALSE,
 
     subscription_plan TEXT DEFAULT 'Free'
-    CHECK (subscription_plan IN ('Free','Standard','Premium')),
+    CHECK (
+        subscription_plan IN (
+            'Free',
+            'Standard',
+            'Premium'
+        )
+    ),
 
     status TEXT DEFAULT 'Active'
-    CHECK (status IN ('Active','Suspended')),
+    CHECK (
+        status IN (
+            'Active',
+            'Suspended'
+        )
+    ),
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -63,9 +99,43 @@ CREATE TABLE users (
 
     FOREIGN KEY (user_id)
         REFERENCES users(user_id)
-        ON DELETE CASCADE);
+        ON DELETE CASCADE
 
-		CREATE TABLE drivers (
+);
+
+--------------------------------------------------------
+
+CREATE TABLE customers (
+
+    customer_id SERIAL PRIMARY KEY,
+
+    user_id INTEGER NOT NULL UNIQUE,
+
+    preferred_payment_method TEXT
+    CHECK (
+        preferred_payment_method IN (
+            'M-Pesa',
+            'Card',
+            'Cash',
+            'Wallet'
+        )
+    ),
+
+    emergency_contact_name TEXT,
+
+    emergency_contact_phone TEXT,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+
+CREATE TABLE drivers (
 
     driver_id SERIAL PRIMARY KEY,
 
@@ -85,24 +155,20 @@ CREATE TABLE users (
 
     employment_date DATE NOT NULL,
 
-    salary_type TEXT NOT NULL
-    CHECK (salary_type IN ('Weekly', 'Monthly')),
-
-    basic_salary DECIMAL(12,2) DEFAULT 0,
-
-    commission_percentage DECIMAL(5,2) DEFAULT 0,
-
     emergency_contact_name TEXT,
 
     emergency_contact_phone TEXT,
 
     status TEXT DEFAULT 'Active'
-    CHECK (status IN (
-        'Active',
-        'On Leave',
-        'Suspended',
-        'Terminated'
-    )),
+    CHECK (
+        status IN (
+            'Active',
+            'Off Duty',
+            'On Leave',
+            'Suspended',
+            'Terminated'
+        )
+    ),
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -115,6 +181,80 @@ CREATE TABLE users (
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+
+CREATE TABLE driver_employment (
+
+    employment_id SERIAL PRIMARY KEY,
+
+    employment_code TEXT UNIQUE NOT NULL,
+
+    driver_id INTEGER NOT NULL,
+
+    fleet_id INTEGER NOT NULL,
+
+    employment_type TEXT NOT NULL
+    CHECK (
+        employment_type IN (
+            'Full-Time',
+            'Part-Time',
+            'Contract'
+        )
+    ),
+
+    employment_status TEXT DEFAULT 'Active'
+    CHECK (
+        employment_status IN (
+            'Active',
+            'Suspended',
+            'Resigned',
+            'Terminated'
+        )
+    ),
+
+    hire_date DATE NOT NULL,
+
+    termination_date DATE,
+
+    notes TEXT,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (driver_id)
+        REFERENCES drivers(driver_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (fleet_id)
+        REFERENCES fleets(fleet_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+
+CREATE INDEX idx_fleets_user
+ON fleets(user_id);
+
+CREATE INDEX idx_customers_user
+ON customers(user_id);
+
+CREATE INDEX idx_drivers_user
+ON drivers(user_id);
+
+CREATE INDEX idx_drivers_fleet
+ON drivers(fleet_id);
+
+CREATE INDEX idx_driver_employment_driver
+ON driver_employment(driver_id);
+
+CREATE INDEX idx_driver_employment_fleet
+ON driver_employment(fleet_id);
+
+--------------------------------------------------------
+-- VEHICLES
+--------------------------------------------------------
+
 CREATE TABLE vehicles (
 
     vehicle_id SERIAL PRIMARY KEY,
@@ -131,45 +271,60 @@ CREATE TABLE vehicles (
 
     model TEXT NOT NULL,
 
-    manufacture_year INTEGER NOT NULL,
+    manufacture_year INTEGER NOT NULL
+    CHECK (
+        manufacture_year >= 1990
+        AND manufacture_year <= EXTRACT(YEAR FROM CURRENT_DATE) + 1
+    ),
 
     colour TEXT NOT NULL,
 
     fuel_type TEXT NOT NULL
-    CHECK (fuel_type IN (
-        'Petrol',
-        'Diesel',
-        'Electric',
-        'Hybrid'
-    )),
+    CHECK (
+        fuel_type IN (
+            'Petrol',
+            'Diesel',
+            'Electric',
+            'Hybrid'
+        )
+    ),
 
     transmission TEXT NOT NULL
-    CHECK (transmission IN (
-        'Manual',
-        'Automatic'
-    )),
+    CHECK (
+        transmission IN (
+            'Manual',
+            'Automatic'
+        )
+    ),
 
-    seating_capacity INTEGER NOT NULL,
+    seating_capacity INTEGER NOT NULL
+    CHECK (
+        seating_capacity > 0
+    ),
 
     vehicle_category TEXT NOT NULL
-    CHECK (vehicle_category IN (
-        'Economy',
-        'Standard',
-        'Executive',
-        'SUV',
-        'Van',
-        'Luxury'
-    )),
+    CHECK (
+        vehicle_category IN (
+            'Economy',
+            'Standard',
+            'Executive',
+            'SUV',
+            'Van',
+            'Luxury'
+        )
+    ),
 
     gps_installed BOOLEAN DEFAULT FALSE,
 
     status TEXT DEFAULT 'Active'
-    CHECK (status IN (
-        'Active',
-        'Maintenance',
-        'Inactive',
-        'Retired'
-    )),
+    CHECK (
+        status IN (
+            'Active',
+            'Maintenance',
+            'Inactive',
+            'Retired'
+        )
+    ),
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -178,6 +333,10 @@ CREATE TABLE vehicles (
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+-- VEHICLE DOCUMENTS
+--------------------------------------------------------
 
 CREATE TABLE vehicle_documents (
 
@@ -207,22 +366,224 @@ CREATE TABLE vehicle_documents (
 
     verified BOOLEAN DEFAULT FALSE,
 
+    document_status TEXT DEFAULT 'Valid'
+    CHECK (
+        document_status IN (
+            'Valid',
+            'Expiring Soon',
+            'Expired'
+        )
+    ),
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-	document_status TEXT DEFAULT 'Valid'
-     CHECK (
-     document_status IN (
-        'Valid',
-        'Expiring Soon',
-        'Expired'
-     ))
     FOREIGN KEY (vehicle_id)
         REFERENCES vehicles(vehicle_id)
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+-- VEHICLE ASSIGNMENTS
+--------------------------------------------------------
+
+CREATE TABLE vehicle_assignments (
+
+    assignment_id SERIAL PRIMARY KEY,
+
+    vehicle_id INTEGER NOT NULL,
+
+    driver_id INTEGER NOT NULL,
+
+    assigned_by INTEGER NOT NULL,
+
+    assignment_date DATE NOT NULL,
+
+    return_date DATE,
+
+    assignment_status TEXT DEFAULT 'Active'
+    CHECK (
+        assignment_status IN (
+            'Active',
+            'Completed',
+            'Cancelled'
+        )
+    ),
+
+    notes TEXT,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (vehicle_id)
+        REFERENCES vehicles(vehicle_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (driver_id)
+        REFERENCES drivers(driver_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (assigned_by)
+        REFERENCES users(user_id)
+        ON DELETE SET NULL
+
+);
+
+--------------------------------------------------------
+-- VEHICLE MAINTENANCE
+--------------------------------------------------------
+
+CREATE TABLE vehicle_maintenance (
+
+    maintenance_id SERIAL PRIMARY KEY,
+
+    vehicle_id INTEGER NOT NULL,
+
+    maintenance_type TEXT NOT NULL
+    CHECK (
+        maintenance_type IN (
+            'Routine Service',
+            'Oil Change',
+            'Tyre Replacement',
+            'Brake Service',
+            'Engine Repair',
+            'Accident Repair',
+            'Inspection',
+            'Other'
+        )
+    ),
+
+    description TEXT,
+
+    service_provider TEXT,
+
+    maintenance_date DATE NOT NULL,
+
+    next_service_date DATE,
+
+    mileage INTEGER,
+
+    cost DECIMAL(12,2) DEFAULT 0,
+
+    maintenance_status TEXT DEFAULT 'Completed'
+    CHECK (
+        maintenance_status IN (
+            'Scheduled',
+            'In Progress',
+            'Completed',
+            'Cancelled'
+        )
+    ),
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (vehicle_id)
+        REFERENCES vehicles(vehicle_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- VEHICLE INSPECTIONS
+--------------------------------------------------------
+
+CREATE TABLE vehicle_inspections (
+
+    inspection_id SERIAL PRIMARY KEY,
+
+    vehicle_id INTEGER NOT NULL,
+
+    inspection_type TEXT NOT NULL
+    CHECK (
+        inspection_type IN (
+            'Daily',
+            'Weekly',
+            'Monthly',
+            'Annual',
+            'Government'
+        )
+    ),
+
+    inspection_date DATE NOT NULL,
+
+    inspector_name TEXT NOT NULL,
+
+    result TEXT NOT NULL
+    CHECK (
+        result IN (
+            'Passed',
+            'Failed'
+        )
+    ),
+
+    remarks TEXT,
+
+    next_inspection_date DATE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (vehicle_id)
+        REFERENCES vehicles(vehicle_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- VEHICLE LOCATIONS
+--------------------------------------------------------
+
+CREATE TABLE vehicle_locations (
+
+    location_id SERIAL PRIMARY KEY,
+
+    vehicle_id INTEGER NOT NULL,
+
+    latitude DECIMAL(10,8) NOT NULL,
+
+    longitude DECIMAL(11,8) NOT NULL,
+
+    speed DECIMAL(6,2),
+
+    heading DECIMAL(6,2),
+
+    recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (vehicle_id)
+        REFERENCES vehicles(vehicle_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- INDEXES
+--------------------------------------------------------
+
+CREATE INDEX idx_vehicles_fleet
+ON vehicles(fleet_id);
+
+CREATE INDEX idx_vehicle_assignments_vehicle
+ON vehicle_assignments(vehicle_id);
+
+CREATE INDEX idx_vehicle_assignments_driver
+ON vehicle_assignments(driver_id);
+
+CREATE INDEX idx_vehicle_maintenance_vehicle
+ON vehicle_maintenance(vehicle_id);
+
+CREATE INDEX idx_vehicle_inspections_vehicle
+ON vehicle_inspections(vehicle_id);
+
+CREATE INDEX idx_vehicle_locations_vehicle
+ON vehicle_locations(vehicle_id);
+
+CREATE INDEX idx_vehicle_locations_time
+ON vehicle_locations(recorded_at);
+
+--------------------------------------------------------
+-- BOOKINGS
+--------------------------------------------------------
+
 CREATE TABLE bookings (
 
     booking_id SERIAL PRIMARY KEY,
@@ -259,7 +620,17 @@ CREATE TABLE bookings (
 
     scheduled_pickup_time TIMESTAMP,
 
-    vehicle_category TEXT,
+    vehicle_category TEXT NOT NULL
+    CHECK (
+        vehicle_category IN (
+            'Economy',
+            'Standard',
+            'Executive',
+            'SUV',
+            'Van',
+            'Luxury'
+        )
+    ),
 
     estimated_distance DECIMAL(8,2),
 
@@ -272,6 +643,7 @@ CREATE TABLE bookings (
             'Accepted',
             'Driver Assigned',
             'Driver Arriving',
+            'Passenger Picked Up',
             'In Progress',
             'Completed',
             'Cancelled',
@@ -303,82 +675,10 @@ CREATE TABLE bookings (
         ON DELETE SET NULL
 
 );
-CREATE TABLE fleet_reviews (
 
-    fleet_review_id SERIAL PRIMARY KEY,
-
-    review_code TEXT UNIQUE NOT NULL,
-
-    fleet_id INTEGER NOT NULL,
-
-    customer_id INTEGER NOT NULL,
-
-    booking_id INTEGER NOT NULL,
-
-    rating INTEGER NOT NULL
-    CHECK (
-        rating BETWEEN 1 AND 5
-    ),
-
-    review_title TEXT,
-
-    review_comment TEXT,
-
-    would_recommend BOOLEAN DEFAULT TRUE,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (fleet_id)
-        REFERENCES fleets(fleet_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (customer_id)
-        REFERENCES customers(customer_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (booking_id)
-        REFERENCES bookings(booking_id)
-        ON DELETE CASCADE
-
-);
-CREATE TABLE driver_reviews (
-
-    driver_review_id SERIAL PRIMARY KEY,
-
-    review_code TEXT UNIQUE NOT NULL,
-
-    driver_id INTEGER NOT NULL,
-
-    customer_id INTEGER NOT NULL,
-
-    booking_id INTEGER NOT NULL,
-
-    rating INTEGER NOT NULL
-    CHECK (
-        rating BETWEEN 1 AND 5
-    ),
-
-    review_title TEXT,
-
-    review_comment TEXT,
-
-    would_recommend BOOLEAN DEFAULT TRUE,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (driver_id)
-        REFERENCES drivers(driver_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (customer_id)
-        REFERENCES customers(customer_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (booking_id)
-        REFERENCES bookings(booking_id)
-        ON DELETE CASCADE
-
-);
+--------------------------------------------------------
+-- TRIPS
+--------------------------------------------------------
 
 CREATE TABLE trips (
 
@@ -449,6 +749,11 @@ CREATE TABLE trips (
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+-- TRIP STOPS
+--------------------------------------------------------
+
 CREATE TABLE trip_stops (
 
     stop_id SERIAL PRIMARY KEY,
@@ -467,11 +772,18 @@ CREATE TABLE trip_stops (
 
     departure_time TIMESTAMP,
 
+    UNIQUE (trip_id, stop_order),
+
     FOREIGN KEY (trip_id)
         REFERENCES trips(trip_id)
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+-- TRIP LOCATIONS
+--------------------------------------------------------
+
 CREATE TABLE trip_locations (
 
     trip_location_id SERIAL PRIMARY KEY,
@@ -482,7 +794,7 @@ CREATE TABLE trip_locations (
 
     longitude DECIMAL(11,8) NOT NULL,
 
-    speed DECIMAL(5,2),
+    speed DECIMAL(6,2),
 
     recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -491,6 +803,277 @@ CREATE TABLE trip_locations (
         ON DELETE CASCADE
 
 );
+
+--------------------------------------------------------
+-- FLEET REVIEWS
+--------------------------------------------------------
+
+CREATE TABLE fleet_reviews (
+
+    fleet_review_id SERIAL PRIMARY KEY,
+
+    review_code TEXT UNIQUE NOT NULL,
+
+    fleet_id INTEGER NOT NULL,
+
+    customer_id INTEGER NOT NULL,
+
+    booking_id INTEGER NOT NULL UNIQUE,
+
+    rating INTEGER NOT NULL
+    CHECK (
+        rating BETWEEN 1 AND 5
+    ),
+
+    review_title TEXT,
+
+    review_comment TEXT,
+
+    would_recommend BOOLEAN DEFAULT TRUE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (fleet_id)
+        REFERENCES fleets(fleet_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (customer_id)
+        REFERENCES customers(customer_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (booking_id)
+        REFERENCES bookings(booking_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- DRIVER REVIEWS
+--------------------------------------------------------
+
+CREATE TABLE driver_reviews (
+
+    driver_review_id SERIAL PRIMARY KEY,
+
+    review_code TEXT UNIQUE NOT NULL,
+
+    driver_id INTEGER NOT NULL,
+
+    customer_id INTEGER NOT NULL,
+
+    booking_id INTEGER NOT NULL UNIQUE,
+
+    rating INTEGER NOT NULL
+    CHECK (
+        rating BETWEEN 1 AND 5
+    ),
+
+    review_title TEXT,
+
+    review_comment TEXT,
+
+    would_recommend BOOLEAN DEFAULT TRUE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (driver_id)
+        REFERENCES drivers(driver_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (customer_id)
+        REFERENCES customers(customer_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (booking_id)
+        REFERENCES bookings(booking_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- INDEXES
+--------------------------------------------------------
+
+CREATE INDEX idx_bookings_customer
+ON bookings(customer_id);
+
+CREATE INDEX idx_bookings_fleet
+ON bookings(fleet_id);
+
+CREATE INDEX idx_bookings_driver
+ON bookings(driver_id);
+
+CREATE INDEX idx_bookings_vehicle
+ON bookings(vehicle_id);
+
+CREATE INDEX idx_bookings_status
+ON bookings(booking_status);
+
+CREATE INDEX idx_trips_booking
+ON trips(booking_id);
+
+CREATE INDEX idx_trips_driver
+ON trips(driver_id);
+
+CREATE INDEX idx_trips_vehicle
+ON trips(vehicle_id);
+
+CREATE INDEX idx_trip_locations_trip
+ON trip_locations(trip_id);
+
+CREATE INDEX idx_trip_locations_time
+ON trip_locations(recorded_at);
+
+CREATE INDEX idx_fleet_reviews_fleet
+ON fleet_reviews(fleet_id);
+
+CREATE INDEX idx_driver_reviews_driver
+ON driver_reviews(driver_id);
+
+--------------------------------------------------------
+-- PAYROLL PERIODS
+--------------------------------------------------------
+
+CREATE TABLE payroll_periods (
+
+    payroll_period_id SERIAL PRIMARY KEY,
+
+    period_code TEXT UNIQUE NOT NULL,
+
+    period_name TEXT NOT NULL,
+
+    start_date DATE NOT NULL,
+
+    end_date DATE NOT NULL,
+
+    payment_frequency TEXT NOT NULL
+    CHECK (
+        payment_frequency IN (
+            'Weekly',
+            'Bi-Weekly',
+            'Monthly'
+        )
+    ),
+
+    status TEXT DEFAULT 'Open'
+    CHECK (
+        status IN (
+            'Open',
+            'Processing',
+            'Closed'
+        )
+    ),
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CHECK (end_date >= start_date)
+
+);
+
+--------------------------------------------------------
+-- DRIVER EARNINGS
+--------------------------------------------------------
+
+CREATE TABLE driver_earnings (
+
+    earnings_id SERIAL PRIMARY KEY,
+
+    earnings_code TEXT UNIQUE NOT NULL,
+
+    payroll_period_id INTEGER NOT NULL,
+
+    employment_id INTEGER NOT NULL,
+
+    basic_salary DECIMAL(12,2) DEFAULT 0
+    CHECK (basic_salary >= 0),
+
+    trip_commission DECIMAL(12,2) DEFAULT 0
+    CHECK (trip_commission >= 0),
+
+    performance_bonus DECIMAL(12,2) DEFAULT 0
+    CHECK (performance_bonus >= 0),
+
+    allowance DECIMAL(12,2) DEFAULT 0
+    CHECK (allowance >= 0),
+
+    deductions DECIMAL(12,2) DEFAULT 0
+    CHECK (deductions >= 0),
+
+    net_amount DECIMAL(12,2) NOT NULL
+    CHECK (net_amount >= 0),
+
+    approval_status TEXT DEFAULT 'Pending'
+    CHECK (
+        approval_status IN (
+            'Pending',
+            'Approved',
+            'Rejected',
+            'Paid'
+        )
+    ),
+
+    remarks TEXT,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (payroll_period_id)
+        REFERENCES payroll_periods(payroll_period_id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (employment_id)
+        REFERENCES driver_employment(employment_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- SALARY PAYMENTS
+--------------------------------------------------------
+
+CREATE TABLE salary_payments (
+
+    salary_payment_id SERIAL PRIMARY KEY,
+
+    payment_code TEXT UNIQUE NOT NULL,
+
+    earnings_id INTEGER NOT NULL UNIQUE,
+
+    payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    amount_paid DECIMAL(12,2) NOT NULL
+    CHECK (amount_paid >= 0),
+
+    payment_method TEXT NOT NULL
+    CHECK (
+        payment_method IN (
+            'Bank Transfer',
+            'M-Pesa',
+            'Cash'
+        )
+    ),
+
+    transaction_reference TEXT UNIQUE,
+
+    payment_status TEXT DEFAULT 'Pending'
+    CHECK (
+        payment_status IN (
+            'Pending',
+            'Successful',
+            'Failed',
+            'Reversed'
+        )
+    ),
+
+    FOREIGN KEY (earnings_id)
+        REFERENCES driver_earnings(earnings_id)
+        ON DELETE CASCADE
+
+);
+
+--------------------------------------------------------
+-- PAYMENTS
+--------------------------------------------------------
+
 CREATE TABLE payments (
 
     payment_id SERIAL PRIMARY KEY,
@@ -503,7 +1086,8 @@ CREATE TABLE payments (
 
     fleet_id INTEGER NOT NULL,
 
-    amount DECIMAL(12,2) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL
+    CHECK (amount >= 0),
 
     payment_method TEXT NOT NULL
     CHECK (
@@ -543,21 +1127,28 @@ CREATE TABLE payments (
 
 );
 
+--------------------------------------------------------
+-- FLEET TRANSACTIONS
+--------------------------------------------------------
+
 CREATE TABLE fleet_transactions (
 
     transaction_id SERIAL PRIMARY KEY,
 
     transaction_code TEXT UNIQUE NOT NULL,
 
-    payment_id INTEGER NOT NULL,
+    payment_id INTEGER NOT NULL UNIQUE,
 
     fleet_id INTEGER NOT NULL,
 
-    gross_amount DECIMAL(12,2) NOT NULL,
+    gross_amount DECIMAL(12,2) NOT NULL
+    CHECK (gross_amount >= 0),
 
-    platform_commission DECIMAL(12,2) NOT NULL,
+    platform_commission DECIMAL(12,2) NOT NULL
+    CHECK (platform_commission >= 0),
 
-    net_amount DECIMAL(12,2) NOT NULL,
+    net_amount DECIMAL(12,2) NOT NULL
+    CHECK (net_amount >= 0),
 
     transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -571,17 +1162,24 @@ CREATE TABLE fleet_transactions (
 
 );
 
+--------------------------------------------------------
+-- FLEET WALLETS
+--------------------------------------------------------
+
 CREATE TABLE fleet_wallets (
 
     wallet_id SERIAL PRIMARY KEY,
 
     fleet_id INTEGER NOT NULL UNIQUE,
 
-    current_balance DECIMAL(12,2) DEFAULT 0,
+    current_balance DECIMAL(12,2) DEFAULT 0
+    CHECK (current_balance >= 0),
 
-    total_earnings DECIMAL(12,2) DEFAULT 0,
+    total_earnings DECIMAL(12,2) DEFAULT 0
+    CHECK (total_earnings >= 0),
 
-    total_withdrawals DECIMAL(12,2) DEFAULT 0,
+    total_withdrawals DECIMAL(12,2) DEFAULT 0
+    CHECK (total_withdrawals >= 0),
 
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
@@ -591,167 +1189,33 @@ CREATE TABLE fleet_wallets (
 
 );
 
-CREATE TABLE payroll_periods (
+--------------------------------------------------------
+-- INDEXES
+--------------------------------------------------------
 
-    payroll_period_id SERIAL PRIMARY KEY,
+CREATE INDEX idx_driver_earnings_period
+ON driver_earnings(payroll_period_id);
 
-    period_code TEXT UNIQUE NOT NULL,
+CREATE INDEX idx_driver_earnings_employment
+ON driver_earnings(employment_id);
 
-    period_name TEXT NOT NULL,
+CREATE INDEX idx_salary_payments_earnings
+ON salary_payments(earnings_id);
 
-    start_date DATE NOT NULL,
+CREATE INDEX idx_payments_customer
+ON payments(customer_id);
 
-    end_date DATE NOT NULL,
+CREATE INDEX idx_payments_fleet
+ON payments(fleet_id);
 
-    payment_frequency TEXT NOT NULL
-    CHECK (
-        payment_frequency IN (
-            'Weekly',
-            'Bi-Weekly',
-            'Monthly'
-        )
-    ),
+CREATE INDEX idx_payments_trip
+ON payments(trip_id);
 
-    status TEXT DEFAULT 'Open'
-    CHECK (
-        status IN (
-            'Open',
-            'Processed',
-            'Closed'
-        )
-    ),
+CREATE INDEX idx_payments_status
+ON payments(payment_status);
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE INDEX idx_fleet_transactions_fleet
+ON fleet_transactions(fleet_id);
 
-);
-
-CREATE TABLE driver_earnings (
-
-    earnings_id SERIAL PRIMARY KEY,
-
-    earnings_code TEXT UNIQUE NOT NULL,
-
-    payroll_period_id INTEGER NOT NULL,
-
-    employment_id INTEGER NOT NULL,
-
-    basic_salary DECIMAL(12,2) DEFAULT 0,
-
-    trip_commission DECIMAL(12,2) DEFAULT 0,
-
-    performance_bonus DECIMAL(12,2) DEFAULT 0,
-
-    allowance DECIMAL(12,2) DEFAULT 0,
-
-    deductions DECIMAL(12,2) DEFAULT 0,
-
-    net_amount DECIMAL(12,2) NOT NULL,
-
-    approval_status TEXT DEFAULT 'Pending'
-    CHECK (
-        approval_status IN (
-            'Pending',
-            'Approved',
-            'Rejected',
-            'Paid'
-        )
-    ),
-
-    remarks TEXT,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (payroll_period_id)
-        REFERENCES payroll_periods(payroll_period_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (employment_id)
-        REFERENCES driver_employment(employment_id)
-        ON DELETE CASCADE
-
-);
-CREATE TABLE salary_payments (
-
-    salary_payment_id SERIAL PRIMARY KEY,
-
-    payment_code TEXT UNIQUE NOT NULL,
-
-    earnings_id INTEGER NOT NULL UNIQUE,
-
-    payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    amount_paid DECIMAL(12,2) NOT NULL,
-
-    payment_method TEXT NOT NULL
-    CHECK (
-        payment_method IN (
-            'Bank Transfer',
-            'M-Pesa',
-            'Cash'
-        )
-    ),
-
-    transaction_reference TEXT UNIQUE,
-
-    payment_status TEXT DEFAULT 'Pending'
-    CHECK (
-        payment_status IN (
-            'Pending',
-            'Successful',
-            'Failed',
-            'Reversed'
-        )
-    ),
-
-    FOREIGN KEY (earnings_id)
-        REFERENCES driver_earnings(earnings_id)
-        ON DELETE CASCADE
-
-);
-
-CREATE TABLE driver_employment (
-
-    employment_id SERIAL PRIMARY KEY,
-
-    employment_code TEXT UNIQUE NOT NULL,
-
-    driver_id INTEGER NOT NULL,
-
-    fleet_id INTEGER NOT NULL,
-
-    employment_type TEXT NOT NULL
-    CHECK (
-        employment_type IN (
-            'Full-Time',
-            'Part-Time',
-            'Contract'
-        )
-    ),
-
-    employment_status TEXT DEFAULT 'Active'
-    CHECK (
-        employment_status IN (
-            'Active',
-            'Suspended',
-            'Resigned',
-            'Terminated'
-        )
-    ),
-
-    hire_date DATE NOT NULL,
-
-    termination_date DATE,
-
-    notes TEXT,
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (driver_id)
-        REFERENCES drivers(driver_id)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (fleet_id)
-        REFERENCES fleets(fleet_id)
-        ON DELETE CASCADE
-
-);
+CREATE INDEX idx_fleet_wallets_fleet
+ON fleet_wallets(fleet_id);
