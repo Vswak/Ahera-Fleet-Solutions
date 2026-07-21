@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 function Navbar() {
   return (
     <nav>
-      <h2>Ahera Tax Solutions</h2>
+      <h2>Ahera Fleet Solutions</h2>
 
     <ul className="unordered">
     <li >

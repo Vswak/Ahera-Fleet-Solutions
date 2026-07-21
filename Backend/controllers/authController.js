@@ -7,14 +7,14 @@ exports.register = async (req, res) => {
 
     try {
 
-        const {
+                const {
             full_name,
             email,
             phone_number,
-            password,
-            role
+            password
         } = req.body;
 
+        const role = "Customer";
         // Check required fields
         if (!full_name || !email || !password || !role) {
 
@@ -139,6 +139,19 @@ exports.login = async (req, res) => {
            
 
     }
+        if (user.must_change_password) {
+
+        return res.status(200).json({
+
+            success: true,
+
+            mustChangePassword: true,
+
+            message: "Password change required."
+
+        });
+
+}
             // Generate JWT
         const accessToken = jwt.sign(
 

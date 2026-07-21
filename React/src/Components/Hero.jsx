@@ -9,11 +9,11 @@ function Hero() {
         </p>
 
         <Link className="button" to='/admin-login'>
-            Admin Login
+            Register
         </Link>
 
         <Link className="button" to='/driver-login'>
-            Driver Login
+            Login
         </Link>
     
     </section>
