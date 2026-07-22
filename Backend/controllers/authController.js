@@ -101,8 +101,102 @@ exports.login = async (req, res) => {
 
     try {
 
-        // login code here
+       const { email, password } = req.body;
 
+// Validate input
+if (!email || !password) {
+
+    return res.status(400).json({
+        success: false,
+        message: "Email and password are required."
+    });
+
+}
+
+// Find user
+const result = await pool.query(
+    `
+    SELECT *
+    FROM users
+    WHERE email = $1
+    `,
+    [email]
+);
+
+if (result.rows.length === 0) {
+
+    return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
+    });
+
+}
+
+const user = result.rows[0];
+
+// Compare password
+const passwordMatch = await bcrypt.compare(
+    password,
+    user.password_hash
+);
+
+if (!passwordMatch) {
+
+    return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
+    });
+
+}
+
+// Generate JWT
+const accessToken = jwt.sign(
+    {
+        user_id: user.user_id,
+        role: user.role
+    },
+    process.env.JWT_SECRET,
+    {
+        expiresIn: "24h"
+    }
+);
+
+// Driver must change password
+if (user.must_change_password) {
+
+    return res.json({
+
+        success: true,
+
+        mustChangePassword: true,
+
+        accessToken,
+
+        message: "Password change required."
+
+    });
+
+}
+
+// Normal login
+return res.json({
+
+    success: true,
+
+    message: "Login successful.",
+
+    accessToken,
+
+    user: {
+
+        id: user.user_id,
+        full_name: user.full_name,
+        email: user.email,
+        role: user.role
+
+    }
+
+});
     } catch (error) {
 
         console.error(error);
