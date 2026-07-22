@@ -255,7 +255,7 @@ exports.changePassword = async (req, res) => {
 
             success: true,
 
-            message: "Password changed successfully."
+            message: "Password changed successfully. Please log in using your new password."
 
         });
 
