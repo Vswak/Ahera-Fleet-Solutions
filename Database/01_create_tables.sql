@@ -16,6 +16,8 @@ CREATE TABLE users (
 
     password_hash TEXT NOT NULL,
 
+    must_change_password BOOLEAN DEFAULT FALSE,
+
     role TEXT NOT NULL
     CHECK (
         role IN (
